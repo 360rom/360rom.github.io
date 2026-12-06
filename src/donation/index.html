@@ -41,18 +41,6 @@
             font-weight: bold;
             line-height: 28px;
         }
-        .title-block {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        .title-block h2 {
-            font-size: 18px;
-            margin-bottom: 8px;
-        }
-        .tip-text {
-            font-size: 14px;
-            color: #666;
-        }
         /* 按钮组 */
         .btn-group {
             display: flex;
@@ -124,19 +112,87 @@
             max-width: 340px;
             width: 100%;
         }
+        /* 二次文本提醒样式 */
+        .confirm-title {
+            font-size: 17px;
+            font-weight: bold;
+            color: #d92d20;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .confirm-text {
+            background: #fff8e6;
+            border: 1px solid #ffdd88;
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 14px;
+            line-height: 22px;
+            color: #333;
+            margin-bottom: 14px;
+        }
+        .confirm-text p {
+            margin-bottom: 6px;
+        }
+        .confirm-text p:last-child {
+            margin-bottom: 0;
+        }
+        .confirm-check {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 13px;
+            color: #444;
+            margin-bottom: 14px;
+            cursor: pointer;
+        }
+        .confirm-check input {
+            margin-top: 2px;
+            cursor: pointer;
+        }
+        .btn-confirm-show {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            background: #07c160;
+            color: #fff;
+            font-size: 15px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-confirm-show:disabled {
+            background: #a3d9bc;
+            cursor: not-allowed;
+        }
+        /* 二维码步骤样式 */
+        .qr-step {
+            display: none;
+        }
         .modal-box img {
             width: 100%;
             border-radius: 6px;
         }
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        .btn-back-tip {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            background: #f9fafb;
+            color: #374151;
+            border-radius: 6px;
+            cursor: pointer;
+        }
         .modal-close {
-            margin-top:14px;
-            width:100%;
-            padding:10px;
-            border:none;
-            background:#ef4444;
-            color:#fff;
-            border-radius:6px;
-            cursor:pointer;
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: #ef4444;
+            color: #fff;
+            border-radius: 6px;
+            cursor: pointer;
         }
     </style>
 </head>
@@ -157,13 +213,37 @@
         <img src="wx0.jpg" alt="微信捐赠二维码">
     </div>
     <button class="trigger-modal-btn" id="openModal">先捐赠 在点我联系（不符无视 请自重）</button>
-    <!-- 模态弹窗 -->
+
+    <!-- 模态弹窗：先文本提醒，再展示微信二维码 -->
     <div class="modal-mask" id="modalMask">
         <div class="modal-box">
-            <img src="my-wx.png" alt="联系微信">
-            <button class="modal-close" id="closeModal">关闭</button>
+            <!-- 第一步：文本再次提醒 -->
+            <div id="tipStep">
+                <div class="confirm-title">Hello</div>
+                <div class="confirm-text">
+                    <p>你看不到？抱歉，这边也看不到</p>
+                    <p>任何咨询/消息，请先验证（一次即可）</p>
+
+                </div>
+                <label class="confirm-check">
+                    <input type="checkbox" id="agreeCheck">
+                    <span style="color: #ff2222; font-weight: bold;">我已符合，勾选联系</span>
+                </label>
+                <button class="btn-confirm-show" id="showQrBtn" disabled>确认符合=联系</button>
+                <button class="modal-close" style="width:100%;margin-top:8px;" id="closeModalFromTip">不符合=取消</button>
+            </div>
+
+            <!-- 第二步：微信二维码 -->
+            <div class="qr-step" id="qrStep">
+                <img src="my-wx.png" alt="联系微信">
+                <div class="modal-actions">
+                    <button class="btn-back-tip" id="backTipBtn">返回提醒</button>
+                    <button class="modal-close" style="margin-top:0;" id="closeModal">关闭</button>
+                </div>
+            </div>
         </div>
     </div>
+
 <script>
     // ========== 二维码切换按钮逻辑 ==========
     const btnWx = document.getElementById('btnWx');
@@ -175,20 +255,56 @@
     btnAli.addEventListener('click', function(){
         picBox.innerHTML = `<div class="empty-tip">图片加载失败!</div>`;
     });
-    // ========== 模态弹窗逻辑 ==========
+
+    // ========== 模态弹窗两步逻辑 ==========
     const modalMask = document.getElementById('modalMask');
     const openModalBtn = document.getElementById('openModal');
     const closeModalBtn = document.getElementById('closeModal');
+    const closeModalFromTipBtn = document.getElementById('closeModalFromTip');
+    const tipStep = document.getElementById('tipStep');
+    const qrStep = document.getElementById('qrStep');
+    const agreeCheck = document.getElementById('agreeCheck');
+    const showQrBtn = document.getElementById('showQrBtn');
+    const backTipBtn = document.getElementById('backTipBtn');
+
+    function resetAndCloseModal() {
+        modalMask.style.display = 'none';
+        tipStep.style.display = 'block';
+        qrStep.style.display = 'none';
+        agreeCheck.checked = false;
+        showQrBtn.disabled = true;
+    }
+
     openModalBtn.addEventListener('click', function(){
+        tipStep.style.display = 'block';
+        qrStep.style.display = 'none';
+        agreeCheck.checked = false;
+        showQrBtn.disabled = true;
         modalMask.style.display = 'flex';
     });
-    closeModalBtn.addEventListener('click', function(){
-        modalMask.style.display = 'none';
+
+    agreeCheck.addEventListener('change', function(){
+        showQrBtn.disabled = !agreeCheck.checked;
     });
+
+    showQrBtn.addEventListener('click', function(){
+        if (!agreeCheck.checked) return;
+        tipStep.style.display = 'none';
+        qrStep.style.display = 'block';
+    });
+
+    backTipBtn.addEventListener('click', function(){
+        qrStep.style.display = 'none';
+        tipStep.style.display = 'block';
+    });
+
+    closeModalBtn.addEventListener('click', resetAndCloseModal);
+    closeModalFromTipBtn.addEventListener('click', resetAndCloseModal);
+
     // 点击遮罩关闭弹窗
     modalMask.addEventListener('click', function(e){
         if(e.target === modalMask){
-            modalMask.style.display = 'none';
+            resetAndCloseModal();
         }
     });
 </script>
